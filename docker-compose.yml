@@ -63,6 +63,8 @@ services:
 
   db:
     image: pgvector/pgvector:pg17-bookworm
+    ports:
+      - "127.0.0.1:5434:5432"
     environment:
       POSTGRES_DB: talentscan
       POSTGRES_USER: postgres
@@ -86,6 +88,8 @@ services:
   redis:
     image: redis:8-alpine
     user: redis
+    ports:
+      - "127.0.0.1:6380:6379"
     environment:
       REDIS_PASSWORD: "${REDIS_PASSWORD:?Set REDIS_PASSWORD}"
     command:

@@ -1,0 +1,12 @@
+from fastapi import APIRouter, Depends
+
+from app.core.config import Settings, get_settings
+from app.schemas.health_api import HealthResponse
+
+healt_router = APIRouter(tags=["health"])
+
+@healt_router.get("/health", response_model=HealthResponse)
+async def health_check(settings: Settings = Depends(get_settings)) -> HealthResponse:
+    return HealthResponse(
+        status="ok", version=settings.app_version, environment=settings.environment
+    )
