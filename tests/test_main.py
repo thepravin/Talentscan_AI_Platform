@@ -9,6 +9,7 @@ def test_lifespan_logs_shutdown_after_dispose_on_exception(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://localhost/test")
+    monkeypatch.setenv("JWT_SECRET", "test-secret-that-is-at-least-32-characters-long")
     from app import main
 
     events: list[str] = []

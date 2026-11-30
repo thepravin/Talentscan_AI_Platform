@@ -25,6 +25,7 @@ def health_client() -> Iterator[tuple[TestClient, AsyncMock]]:
         return Settings(
             _env_file=None,
             database_url="postgresql+psycopg://localhost/talentscan_test",
+            jwt_secret="test-secret-that-is-at-least-32-characters-long",
             app_version="0.1.0",
             environment="local",
         )

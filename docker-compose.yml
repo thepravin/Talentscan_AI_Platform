@@ -6,17 +6,19 @@ x-logging: &logging
     max-size: "10m"
     max-file: "3"
 
+x-app-env: &app-env
+  # Use URL-safe passwords for the application database account and Redis.
+  DATABASE_URL: "postgresql+psycopg://talentscan:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD}@db:5432/talentscan"
+  REDIS_URL: "redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0"
+  ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-[]}"
+  LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+
 x-app: &app
   image: talentscan-app:local
   build:
     context: .
     dockerfile: Dockerfile
-  environment:
-    # Use URL-safe passwords for the application database account and Redis.
-    DATABASE_URL: "postgresql+psycopg://talentscan:${POSTGRES_APP_PASSWORD:?Set POSTGRES_APP_PASSWORD}@db:5432/talentscan"
-    REDIS_URL: "redis://:${REDIS_PASSWORD:?Set REDIS_PASSWORD}@redis:6379/0"
-    ALLOWED_ORIGINS: "${ALLOWED_ORIGINS:-[]}"
-    LOG_LEVEL: "${LOG_LEVEL:-INFO}"
+  environment: *app-env
   depends_on:
     db:
       condition: service_healthy
@@ -36,6 +38,11 @@ x-app: &app
 services:
   api:
     <<: *app
+    environment:
+      <<: *app-env
+      JWT_SECRET: "${JWT_SECRET:?Set JWT_SECRET}"
+      JWT_ALGORITHM: "${JWT_ALGORITHM:-HS256}"
+      ACCESS_TOKEN_EXPIRE_MINUTES: "${ACCESS_TOKEN_EXPIRE_MINUTES:-30}"
     ports:
       - "127.0.0.1:${API_PORT:-8001}:8000"
     healthcheck:

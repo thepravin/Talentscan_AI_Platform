@@ -1,7 +1,7 @@
 from typing import Literal
 from functools import lru_cache
 
-from pydantic import Field, PostgresDsn, RedisDsn, field_validator
+from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, field_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -21,6 +21,9 @@ class Settings(BaseSettings):
     redis_url: RedisDsn | None = None
     allowed_origins: list[str] = Field(default_factory=list)
     log_level: Literal["DEBUG", "INFO", "WARNING", "ERROR",] = "INFO"
+    jwt_secret: SecretStr = Field(min_length=32)
+    jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
+    access_token_expire_minutes: int = Field(default=30, gt=0)
 
     @field_validator("allowed_origins")
     @classmethod
@@ -28,6 +31,13 @@ class Settings(BaseSettings):
         if "*" in origins:
             raise ValueError("ALLOWED_ORIGINS must list specific origins")
         return origins
+
+    @field_validator("jwt_secret")
+    @classmethod
+    def validate_jwt_secret(cls, secret: SecretStr) -> SecretStr:
+        if secret.get_secret_value().startswith("change-me"):
+            raise ValueError("JWT_SECRET must be replaced with a generated secret")
+        return secret
 
     @property
     def is_production(self) -> bool:
