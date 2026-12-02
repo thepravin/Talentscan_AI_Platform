@@ -9,6 +9,7 @@ from app.api.v1.router import v1_api_router
 from app.core.config import Settings, get_settings
 from app.core.logging import setup_logging
 from app.db.session import create_db_engine, create_session_factory
+from app.handlers.errors.error_handlers import register_error_handlers
 
 settings = get_settings()
 
@@ -62,6 +63,7 @@ def create_app() -> FastAPI:
 
     _register_middleware(app, settings)
     _register_routers(app, settings)
+    register_error_handlers(app)
 
     return app
 

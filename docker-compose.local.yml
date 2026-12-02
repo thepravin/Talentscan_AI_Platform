@@ -1,0 +1,19 @@
+# Local development only: mounts ./app and reloads the API on file changes.
+# Usage: docker compose -f docker-compose.yml -f docker-compose.local.yml up -d --build api
+# Rebuild only when dependencies, the Dockerfile, or alembic files change.
+services:
+  api:
+    volumes:
+      - ./app:/app/app:ro
+    environment:
+      WATCHFILES_FORCE_POLLING: "true"
+    command:
+      - uvicorn
+      - app.main:app
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --reload
+      - --reload-dir
+      - /app/app
