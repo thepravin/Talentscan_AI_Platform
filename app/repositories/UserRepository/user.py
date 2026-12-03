@@ -41,13 +41,24 @@ class UserRepository:
         user = await session.execute(select(Users).where(Users.email == email))
         return user.scalar_one_or_none()
 
+    async def get_auth_record_by_user_id(
+            self,
+            session:AsyncSession,
+            id:int,
+            ) -> tuple[Users, Companies]|None:
+        record = await session.execute(
+            select(Users,Companies)
+            .join(Companies, Companies.id == Users.company_id)
+            .where(Users.id == id)
+            )
+        return record.one_or_none()
 
     async def get_login_record(self, session:AsyncSession, email:str)->tuple[Users, Companies]:
 
-        user = await session.execute(
+        record = await session.execute(
             select(Users, Companies)
             .join(Companies, Companies.id == Users.company_id)
             .where(Users.email == email)
         )
 
-        return user.one_or_none()
+        return record.one_or_none()

@@ -14,3 +14,6 @@ class InvalidCredentialsError(AppError):
     status_code = 401
     code = "invalid_credentials"
     message = "Invalid email or password."
+
+class NotAuthenticatedError(InvalidCredentialsError):
+    code = "not_authenticated"

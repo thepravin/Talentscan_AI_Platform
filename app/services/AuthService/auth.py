@@ -6,11 +6,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import Settings
 from app.core.security import hash_password, verify_password, create_access_token
-from app.errors.Auth.auth import EmailAlreadyRegisteredError, CompanySlugTakenError, InvalidCredentialsError
+from app.errors.Auth.auth import EmailAlreadyRegisteredError, CompanySlugTakenError, InvalidCredentialsError, NotAuthenticatedError
 from app.models.user import Users
+from app.models.company import Companies
 from app.repositories.CompanyRepository.company import CompanyRepository
 from app.repositories.UserRepository.user import UserRepository
-from app.schemas.Authentication.auth_schema import SignupRequest, LoginRequest, LoginResponse
+from app.schemas.Authentication.auth_schema import SignupRequest, LoginRequest, LoginResponse, MeResponse
 from app.utils.make_slug import make_slug
 from app.utils.constants import _DUMMY_HASH
 
@@ -29,6 +30,15 @@ class AuthService:
         self._user_repo=user_repo
         self._settings=settings
 
+
+    def _is_account_usable(self, user:Users, company:Companies) -> bool:
+        return (
+            user.is_active == 1
+            and company.is_active == 1
+            and user.deleted_at is None
+            and company.deleted_at is None
+        )
+         
 
     async def signup(self, session:AsyncSession, data:SignupRequest) -> Users:
         password_hash = await asyncio.to_thread(hash_password, data.password)
@@ -73,14 +83,12 @@ class AuthService:
             stored_hash = user.password_hash if user else _DUMMY_HASH                    
             password_validation = await asyncio.to_thread(verify_password,data.password, stored_hash)
 
-            if not (
-                user 
-                and company
-                and password_validation 
-                and user.is_active == 1
-                and company.is_active == 1
-                and user.deleted_at is None
-                and company.deleted_at is None
+            if record is None:
+                raise InvalidCredentialsError()
+
+            if (
+                not self._is_account_usable(user, company)
+                or not password_validation               
             ):
                 raise InvalidCredentialsError() 
                 
@@ -99,6 +107,16 @@ class AuthService:
                 role=user.role,
                 is_active=True
             )
-            
+
+    async def get_current_account(self, session: AsyncSession, id:int):
+        record = await self._user_repo.get_auth_record_by_user_id(session, id)
+        user, company = record if record else (None, None)
+
+        if record is None or not self._is_account_usable(user, company):
+             raise NotAuthenticatedError()
+
+        
+        return user, company
+        
                     
                 

@@ -51,4 +51,15 @@ class LoginResponse(BaseModel):
     is_active:bool
 
     model_config=ConfigDict(from_attributes=True)
+
+
+class MeResponse(BaseModel):
+    id:int
+    email: EmailStr
+    first_name:str 
+    last_name: str 
+    company_name: str
+    phone: Optional[str] 
+    role: Literal["admin", "hr", "recruiter"]
     
+    model_config=ConfigDict(from_attributes=True)
