@@ -10,6 +10,7 @@ class Invitations(Base):
 
     __table_args__ = (
         UniqueConstraint("token_hash", name="token_hash"),
+        CheckConstraint("role IN ('hr', 'recruiter')", name="invitation_roll_allowed")
     )
 
     id: Mapped[int]=mapped_column(BigInteger,primary_key=True)
