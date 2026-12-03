@@ -33,3 +33,22 @@ class SignupResponse(BaseModel):
     is_active:bool
 
     model_config = ConfigDict(from_attributes=True)
+
+
+class LoginRequest(BaseModel):
+    email:EmailStr
+    password:str
+
+    @field_validator("email", mode="after")
+    @classmethod
+    def normalize_email(cls, value:str)->str:
+        return value.strip().lower()
+
+class LoginResponse(BaseModel):
+    access_token:str
+    token_type: Literal["bearer"] = "bearer"
+    role: Literal["admin", "hr", "recruiter"]
+    is_active:bool
+
+    model_config=ConfigDict(from_attributes=True)
+    

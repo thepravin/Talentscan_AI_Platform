@@ -1,6 +1,8 @@
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy import select
 
 from app.models.user import Users
+from app.models.company import Companies
 
 class UserRepository:
     async def create(
@@ -28,3 +30,24 @@ class UserRepository:
         session.add(user)
         await session.flush()
         return user
+
+
+    async def get_by_email(
+            self, 
+            session:AsyncSession,
+            email:str,            
+            ) -> Users | None:
+
+        user = await session.execute(select(Users).where(Users.email == email))
+        return user.scalar_one_or_none()
+
+
+    async def get_login_record(self, session:AsyncSession, email:str)->tuple[Users, Companies]:
+
+        user = await session.execute(
+            select(Users, Companies)
+            .join(Companies, Companies.id == Users.company_id)
+            .where(Users.email == email)
+        )
+
+        return user.one_or_none()

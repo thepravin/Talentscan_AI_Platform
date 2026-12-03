@@ -4,13 +4,15 @@ import asyncio
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.core.security import hash_password
-from app.errors.Auth.signup_errors import EmailAlreadyRegisteredError, CompanySlugTakenError
+from app.core.config import Settings
+from app.core.security import hash_password, verify_password, create_access_token
+from app.errors.Auth.auth import EmailAlreadyRegisteredError, CompanySlugTakenError, InvalidCredentialsError
 from app.models.user import Users
 from app.repositories.CompanyRepository.company import CompanyRepository
 from app.repositories.UserRepository.user import UserRepository
-from app.schemas.Authentication.auth_schema import SignupRequest
+from app.schemas.Authentication.auth_schema import SignupRequest, LoginRequest, LoginResponse
 from app.utils.make_slug import make_slug
+from app.utils.constants import _DUMMY_HASH
 
 
 _MAX_SLUG_ATTEMPTS = 3
@@ -20,11 +22,12 @@ def _constraint_name(exc: IntegrityError) -> str | None:
     return getattr(diag, "constraint_name", None)
 
 
-class SignupService:
+class AuthService:
 
-    def __init__(self, company_repo: CompanyRepository, user_repo: UserRepository) ->None:
+    def __init__(self, company_repo: CompanyRepository, user_repo: UserRepository, settings:Settings) ->None:
         self._company_repo=company_repo
         self._user_repo=user_repo
+        self._settings=settings
 
 
     async def signup(self, session:AsyncSession, data:SignupRequest) -> Users:
@@ -61,3 +64,41 @@ class SignupService:
             return user
 
         raise CompanySlugTakenError()
+
+
+    async def login(self, session: AsyncSession, data: LoginRequest):
+            record = await self._user_repo.get_login_record(session, data.email)
+            user, company = record if record else (None, None)
+
+            stored_hash = user.password_hash if user else _DUMMY_HASH                    
+            password_validation = await asyncio.to_thread(verify_password,data.password, stored_hash)
+
+            if not (
+                user 
+                and company
+                and password_validation 
+                and user.is_active == 1
+                and company.is_active == 1
+                and user.deleted_at is None
+                and company.deleted_at is None
+            ):
+                raise InvalidCredentialsError() 
+                
+                                    
+        
+            token = create_access_token(
+                str(user.id),
+                user.role,
+                True,
+                self._settings
+            )
+        
+            return LoginResponse(
+                access_token=token,
+                token_type="bearer",
+                role=user.role,
+                is_active=True
+            )
+            
+                    
+                

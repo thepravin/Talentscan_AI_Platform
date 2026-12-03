@@ -1,11 +1,14 @@
 from sqlalchemy.ext.asyncio import AsyncSession
-from app.services.AuthService.signup import SignupService, SignupRequest
+from app.services.AuthService.auth import AuthService, SignupRequest,LoginRequest, LoginResponse
 from app.models.user import Users
 
 
 class AuthController:
-    def __init__(self, signup_service: SignupService) -> None:
-        self._signup_service = signup_service
+    def __init__(self, auth_service: AuthService) -> None:
+        self._auth_service = auth_service
 
     async def signup(self, session: AsyncSession, data: SignupRequest) -> Users:
-        return await self._signup_service.signup(session, data)
+        return await self._auth_service.signup(session, data)
+
+    async def login(self, session: AsyncSession, data: LoginRequest ) -> LoginResponse:
+        return await self._auth_service.login(session, data)
