@@ -6,7 +6,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_db
 from app.controllers.Auth.auth import AuthController
+from app.controllers.Invitation.invitation import InvitationController
 from app.services.AuthService.auth import AuthService
+from app.services.InvitationService.invitation_service import InvitationService
+from app.repositories.InvitationRepository.invitation import InvitationRepository
 from app.repositories.CompanyRepository.company import CompanyRepository
 from app.repositories.UserRepository.user import UserRepository
 from app.core.config import get_settings, Settings
@@ -19,6 +22,12 @@ bearer_schema = HTTPBearer(auto_error=False)
 
 def get_auth_controller() -> AuthController:
     return AuthController(AuthService(CompanyRepository(), UserRepository(), get_settings()))
+
+
+def get_invitation_controller() -> InvitationController:
+    return InvitationController(
+        InvitationService(InvitationRepository(), UserRepository(), get_settings())
+    )
 
 
 
@@ -61,5 +70,6 @@ async def get_current_user_details(
 __all__ = [
     "get_db",
     "get_auth_controller",
+    "get_invitation_controller",
     "get_current_user_details",
     ]

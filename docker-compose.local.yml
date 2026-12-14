@@ -7,6 +7,8 @@ services:
       - ./app:/app/app:ro
     environment:
       WATCHFILES_FORCE_POLLING: "true"
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
     command:
       - uvicorn
       - app.main:app
@@ -17,3 +19,22 @@ services:
       - --reload
       - --reload-dir
       - /app/app
+
+  # The worker sends invitation emails, so it needs the same SMTP target.
+  worker:
+    environment:
+      SMTP_HOST: mailpit
+      SMTP_PORT: "1025"
+
+  # Fake mail server for local development: accepts SMTP on 1025 (Docker network
+  # only) and shows captured emails in a web UI at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports:
+      - "127.0.0.1:8025:8025"
+    healthcheck:
+      test: ["CMD", "/mailpit", "readyz"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    restart: unless-stopped

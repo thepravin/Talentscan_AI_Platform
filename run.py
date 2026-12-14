@@ -2,9 +2,11 @@
 """Local development runner.
 
 Usage:
-    python run.py start        Start the API with live reload (builds only if the image is missing).
-    python run.py fresh_start  Stop containers, rebuild the image, and start the API again.
-                               Database and Redis data are kept.
+    python run.py start        Start the API (with live reload), the worker, and Mailpit.
+                               Builds only if the image is missing.
+    python run.py fresh_start  Stop containers, rebuild the image, and start everything again.
+                               Containers are recreated, but database and Redis data
+                               (stored in Docker volumes) are kept.
 """
 
 import argparse
@@ -21,24 +23,27 @@ COMPOSE = [
     "-f",
     "docker-compose.local.yml",
 ]
-SERVICE = "api"
+SERVICE = ["api", "worker", "mailpit"]
 
 
 def _run(*args: str) -> None:
     command = [*COMPOSE, *args]
     print(f"> {' '.join(command)}", flush=True)
-    result = subprocess.run(command, cwd=ROOT, check=False)
+    try:
+        result = subprocess.run(command, cwd=ROOT, check=False)
+    except FileNotFoundError:
+        sys.exit("Docker was not found. Install Docker and make sure 'docker' is on your PATH.")
     if result.returncode != 0:
         sys.exit(result.returncode)
 
 
 def start() -> None:
-    _run("up", "-d", SERVICE)
+    _run("up", "-d", *SERVICE)
 
 
 def fresh_start() -> None:
     _run("down", "--remove-orphans")
-    _run("up", "-d", "--build", "--force-recreate", SERVICE)
+    _run("up", "-d", "--build", "--force-recreate", *SERVICE)
 
 
 COMMANDS = {"start": start, "fresh_start": fresh_start}

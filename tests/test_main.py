@@ -10,6 +10,8 @@ def test_lifespan_logs_shutdown_after_dispose_on_exception(
 ) -> None:
     monkeypatch.setenv("DATABASE_URL", "postgresql+psycopg://localhost/test")
     monkeypatch.setenv("JWT_SECRET", "test-secret-that-is-at-least-32-characters-long")
+    # The API imports the Celery app (to queue emails), which requires REDIS_URL.
+    monkeypatch.setenv("REDIS_URL", "redis://localhost:6379/0")
     from app import main
 
     events: list[str] = []

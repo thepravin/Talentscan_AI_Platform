@@ -1,3 +1,4 @@
+import hashlib
 import logging
 from datetime import UTC, datetime, timedelta
 
@@ -57,3 +58,6 @@ def decode_access_token(token: str, settings: Settings) -> str:
         raise InvalidTokenError("Invalid or expired token")
     return user_id
 
+
+def hash_invitation_token(token:str) ->str:
+    return hashlib.sha256(token.encode("utf-8")).hexdigest()

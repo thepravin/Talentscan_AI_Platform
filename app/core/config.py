@@ -1,7 +1,15 @@
 from typing import Literal
 from functools import lru_cache
 
-from pydantic import Field, PostgresDsn, RedisDsn, SecretStr, field_validator
+from pydantic import (
+    EmailStr,
+    Field,
+    PostgresDsn,
+    RedisDsn,
+    SecretStr,
+    field_validator,
+    model_validator,
+)
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -24,6 +32,14 @@ class Settings(BaseSettings):
     jwt_secret: SecretStr = Field(min_length=32)
     jwt_algorithm: Literal["HS256", "HS384", "HS512"] = "HS256"
     access_token_expire_minutes: int = Field(default=30, gt=0)
+    smtp_host: str = "localhost"
+    smtp_port: int = Field(default=1025, gt=0, le=65535)
+    smtp_from_email: EmailStr = "no-reply@example.com"
+    smtp_username: str | None = None
+    smtp_password: SecretStr | None = None
+    smtp_use_tls: bool = False
+    frontend_base_url: str = "http://localhost:7757"
+    invitation_expire_hours: int = Field(default=168, gt=0)  # 7 days
 
     @field_validator("allowed_origins")
     @classmethod
@@ -38,6 +54,20 @@ class Settings(BaseSettings):
         if secret.get_secret_value().startswith("change-me"):
             raise ValueError("JWT_SECRET must be replaced with a generated secret")
         return secret
+
+    @model_validator(mode="after")
+    def validate_production_smtp(self) -> "Settings":
+        if self.environment != "production":
+            return self
+        if self.smtp_host in {"localhost", "127.0.0.1", "mailpit"}:
+            raise ValueError("SMTP_HOST must point to a real SMTP provider in production")
+        if not self.smtp_use_tls:
+            raise ValueError("SMTP_USE_TLS must be true in production")
+        if not self.smtp_username or not (
+            self.smtp_password and self.smtp_password.get_secret_value()
+        ):
+            raise ValueError("SMTP_USERNAME and SMTP_PASSWORD are required in production")
+        return self
 
     @property
     def is_production(self) -> bool:

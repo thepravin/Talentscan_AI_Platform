@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<!--
+  TEMPORARY dev-only page. Delete this folder when the real frontend exists.
+  Opened from the link in the invitation email: /accept-invitation?token=...
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <title>Accept invitation - TalentScan (dev)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 420px; margin: 3rem auto; padding: 0 1rem; }
+    label { display: block; margin-top: 1rem; }
+    input { width: 100%; padding: .5rem; box-sizing: border-box; }
+    button { margin-top: 1.5rem; padding: .6rem 1.2rem; }
+    #message { margin-top: 1rem; white-space: pre-wrap; }
+    .error { color: #b00020; }
+    .ok { color: #1b6e2d; }
+  </style>
+</head>
+<body>
+  <h1>Accept invitation</h1>
+  <p><small>Temporary dev page. No styling, no real frontend yet.</small></p>
+
+  <form id="form">
+    <label>First name
+      <input id="first_name" name="first_name" required maxlength="100" autocomplete="given-name">
+    </label>
+    <label>Last name
+      <input id="last_name" name="last_name" required maxlength="100" autocomplete="family-name">
+    </label>
+    <label>Password
+      <input id="password" name="password" type="password" required minlength="8" autocomplete="new-password">
+    </label>
+    <button type="submit">Accept invitation</button>
+  </form>
+  <div id="message"></div>
+
+  <script>
+    // Change these two lines to match your backend.
+    const API_BASE = "http://localhost:8001";             // API_PORT in .env
+    const ACCEPT_URL = API_BASE + "/api/v1/invitations/accept";
+
+    const message = document.getElementById("message");
+    const form = document.getElementById("form");
+
+    function show(text, cls) {
+      message.textContent = text;           // textContent, never innerHTML (no XSS)
+      message.className = cls;
+    }
+
+    const token = new URLSearchParams(window.location.search).get("token");
+    if (!token) {
+      form.hidden = true;
+      show("This link has no token. Open the link from your invitation email.", "error");
+    } else {
+      // Remove the token from the address bar and browser history.
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      show("Sending...", "");
+      try {
+        const response = await fetch(ACCEPT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            token: token,
+            first_name: document.getElementById("first_name").value,
+            last_name: document.getElementById("last_name").value,
+            password: document.getElementById("password").value,
+          }),
+        });
+        const data = await response.json().catch(() => ({}));
+        if (response.ok) {
+          form.hidden = true;
+          show("Invitation accepted. You can now log in.", "ok");
+        } else {
+          // Backend error format: { code, message, errors?: [{ field, message }] }
+          let text = (data.message || "Request failed") + (data.code ? " (" + data.code + ")" : "");
+          if (Array.isArray(data.errors)) {
+            text += "\n" + data.errors.map((e) => "- " + e.field + ": " + e.message).join("\n");
+          }
+          show(text, "error");
+        }
+      } catch (err) {
+        show("Could not reach the API at " + API_BASE + ". Is it running, and is CORS allowed?", "error");
+      }
+    });
+  </script>
+</body>
+</html>

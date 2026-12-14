@@ -15,6 +15,33 @@ SIGNUP_ERROR_RESPONSES = {
     },
 }
 
+CREATE_INVITATION_ERROR_RESPONSES = {
+    401: {
+        "model": ErrorResponse,
+        "description": "Authentication required.",
+    },
+    403: {
+        "model": ErrorResponse,
+        "description": "Only an admin can invite users.",
+    },
+    409: {
+        "model": ErrorResponse,
+        "description": "The user already exists, or an invitation is already pending.",
+    },
+}
+
+ACCEPT_INVITATION_ERROR_RESPONSES = {
+   409: {
+           "model": ErrorResponse,
+           "description": "The user already exists, or an invitation is already pending.",
+       },
+
+    400 :{
+        "model": ErrorResponse,
+        "description":"This invitation is invalid."
+    }
+}
+
 LOGIN_ERROR_RESPONSES = {
     401: {
         "model": ErrorResponse,

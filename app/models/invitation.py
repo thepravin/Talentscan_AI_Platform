@@ -10,7 +10,16 @@ class Invitations(Base):
 
     __table_args__ = (
         UniqueConstraint("token_hash", name="token_hash"),
-        CheckConstraint("role IN ('hr', 'recruiter')", name="invitation_roll_allowed")
+        CheckConstraint("role IN ('hr', 'recruiter')", name="invitation_roll_allowed"),
+        Index(
+            "uq_invitation_open_email",
+            "company_id",
+            text("lower(email)"),
+            unique=True,
+            postgresql_where=text(
+                "accepted_at IS NULL AND revoked_at IS NULL AND deleted_at IS NULL"
+            ),
+        )
     )
 
     id: Mapped[int]=mapped_column(BigInteger,primary_key=True)
